@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academic Paragraph Lab 3 — Paragraph Builder</title>
+<style>
+:root{
+  --bg:#f5f7fb;--panel:#fff;--text:#182230;--muted:#667085;--line:#dfe5ee;
+  --accent:#315efb;--soft:#eef3ff;--good:#087f5b;--warn:#b7791f;--bad:#c92a2a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:linear-gradient(180deg,#fbfcff,var(--bg));color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif
+}
+.app{width:min(1080px,calc(100% - 24px));margin:auto;padding:24px 0 48px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:18px}
+h1{margin:0;font-size:clamp(1.65rem,4vw,2.45rem)}
+h2{margin:0 0 10px}
+.sub{color:var(--muted);max-width:760px;line-height:1.6}
+.badge{background:#eaf0ff;color:var(--accent);padding:8px 12px;border-radius:999px;font-weight:800;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(20,35,60,.07);margin-bottom:16px}
+.instructions{background:#f8fafc;border-left:4px solid var(--accent);padding:12px 14px;border-radius:10px;line-height:1.55}
+.topbar{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.progress{height:12px;background:#e8ecf2;border-radius:999px;overflow:hidden}
+.progress>div{height:100%;width:0;background:var(--accent);transition:.3s}
+.counter{font-weight:800;color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.zone-title{font-weight:850;margin-bottom:10px}
+.bank,.builder{min-height:280px;border:2px dashed var(--line);border-radius:16px;padding:12px;background:#fbfcfe}
+.builder{background:#fff}
+.card-sentence{
+  background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin:8px 0;
+  line-height:1.55;cursor:grab;box-shadow:0 3px 10px rgba(20,35,60,.04);
+  transition:.15s;
+}
+.card-sentence:hover{border-color:#9cb0ff}
+.card-sentence.dragging{opacity:.45}
+.card-sentence.locked{cursor:default}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:900;margin-right:8px}
+.feedback{margin-top:14px;padding:13px 14px;border-radius:12px;line-height:1.55;display:none}
+.feedback.show{display:block}
+.feedback.good{background:#eaf8f2;color:#135c46}
+.feedback.bad{background:#fff1f0;color:#8a1c1c}
+.feedback.warn{background:#fff8e6;color:#7a4d00}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit}
+button.action{border:0;border-radius:12px;padding:11px 15px;font-weight:800;cursor:pointer}
+.primary{background:var(--accent);color:#fff}
+.secondary{background:#eef1f5;color:var(--text);border:1px solid var(--line)!important}
+.goodbtn{background:var(--good);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin-top:8px}
+.tag{display:inline-block;padding:4px 8px;border-radius:999px;font-size:.78rem;font-weight:800;margin-left:6px}
+.tag.topic{background:#eaf0ff;color:#254eda}
+.tag.support{background:#edf8f4;color:#087f5b}
+.tag.conclusion{background:#fff5df;color:#9a6700}
+.result-grid{display:grid;grid-template-columns:160px 1fr;gap:20px;align-items:center}
+.score{width:145px;height:145px;border-radius:50%;background:conic-gradient(var(--accent) 0deg,#e7eaf0 0);display:grid;place-items:center}
+.score-in{width:110px;height:110px;background:#fff;border-radius:50%;display:grid;place-items:center;text-align:center}
+.score-in strong{font-size:2rem}
+.review-item{border-top:1px solid var(--line);padding:14px 0}
+.review-item:first-child{border-top:0}
+.small{font-size:.9rem;color:var(--muted)}
+.hidden{display:none!important}
+@media(max-width:820px){
+  header{flex-direction:column}
+  .grid{grid-template-columns:1fr}
+  .topbar{grid-template-columns:1fr}
+  .result-grid{grid-template-columns:1fr;text-align:center}
+  .score{margin:auto}
+  .card{padding:16px;border-radius:16px}
+}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <div>
+    <h1>Academic Paragraph Lab 3: Paragraph Builder</h1>
+    <p class="sub">ฝึกสร้างย่อหน้าทางวิชาการจากประโยคที่กระจัดกระจาย โดยจัดลำดับให้เกิด Topic Sentence → Supporting Sentences → Concluding / Linking Sentence</p>
+  </div>
+  <div class="badge">Lab 3 · Build</div>
+</header>
+
+<section class="card">
+  <div class="instructions">
+    <strong>เป้าหมายของ Lab นี้</strong> ไม่ใช่เพียงระบุว่าประโยคใดทำหน้าที่อะไร แต่ให้ผู้เรียนลงมือ “ประกอบย่อหน้า” ด้วยตนเอง
+    โดยพิจารณาทั้ง <b>เอกภาพของเนื้อหา (unity)</b>, <b>ลำดับเหตุผล (logical order)</b> และ <b>การเชื่อมโยงระหว่างประโยค (coherence)</b>
+  </div>
+</section>
+
+<section class="card topbar">
+  <div class="progress"><div id="bar"></div></div>
+  <div class="counter" id="counter">โจทย์ 1 / 8</div>
+</section>
+
+<section class="card" id="labCard">
+  <h2 id="title"></h2>
+  <p id="task" class="sub"></p>
+
+  <div class="grid" style="margin-top:16px">
+    <div>
+      <div class="zone-title">คลังประโยค</div>
+      <div class="bank" id="bank"></div>
+    </div>
+    <div>
+      <div class="zone-title">ย่อหน้าของคุณ</div>
+      <div class="builder" id="builder"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span>ลากการ์ดจากคลังประโยคไปยังย่อหน้า แล้วจัดลำดับใหม่ได้</span>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="controls">
+    <button class="action secondary" id="resetBtn">เริ่มโจทย์นี้ใหม่</button>
+    <button class="action primary" id="checkBtn">ตรวจคำตอบ</button>
+    <button class="action goodbtn" id="nextBtn" disabled>ข้อต่อไป</button>
+  </div>
+</section>
+
+<section class="card hidden" id="resultCard">
+  <div class="result-grid">
+    <div class="score" id="scoreRing"><div class="score-in"><div><strong id="score">0</strong><br><span class="small">คะแนน</span></div></div></div>
+    <div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultText" class="sub"></p>
+      <div class="controls">
+        <button class="action primary" id="retryBtn">ทำใหม่ทั้งหมด</button>
+        <button class="action secondary" id="reviewBtn">ดูโครงสร้างคำตอบ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card hidden" id="reviewCard">
+  <h2>เฉลยโครงสร้าง</h2>
+  <div id="review"></div>
+</section>
+</main>
+
+<script>
+const tasks = [
+{
+ title:"โจทย์ 1: การฝึกดนตรีอย่างสม่ำเสมอ",
+ task:"จัดเรียง 4 ประโยคให้เป็นย่อหน้าที่สมบูรณ์",
+ sentences:[
+  "การฝึกดนตรีอย่างสม่ำเสมอมีบทบาทสำคัญต่อการพัฒนาทักษะของผู้เรียนดนตรี",
+  "การฝึกเป็นประจำช่วยให้ผู้เรียนควบคุมจังหวะและความแม่นยำของการบรรเลงได้ดีขึ้น",
+  "นอกจากนี้ การฝึกซ้ำยังช่วยสร้างความมั่นใจในการแสดง",
+  "ดังนั้น การจัดตารางฝึกอย่างต่อเนื่องจึงเป็นพื้นฐานสำคัญของการพัฒนาทักษะดนตรี"
+ ],
+ order:[0,1,2,3],
+ roles:["topic","support","support","conclusion"],
+ why:"ย่อหน้าเริ่มจากใจความหลัก ตามด้วยเหตุผลสนับสนุน 2 ประโยค และปิดด้วยการสรุปกลับไปยังประเด็นหลัก"
+},
+{
+ title:"โจทย์ 2: การเรียนออนไลน์",
+ task:"จัดเรียงประโยคให้เกิดลำดับจากแนวคิดหลัก → ตัวอย่าง/เหตุผล → สรุป",
+ sentences:[
+  "ด้วยเหตุนี้ การเรียนออนไลน์จึงเพิ่มความยืดหยุ่นให้กับผู้เรียนที่มีข้อจำกัดด้านเวลาและสถานที่",
+  "ผู้เรียนสามารถทบทวนเนื้อหาได้ตามจังหวะของตนเอง และกลับไปดูบทเรียนซ้ำเมื่อจำเป็น",
+  "การเรียนออนไลน์สามารถเพิ่มความยืดหยุ่นในการเข้าถึงการศึกษาได้",
+  "นอกจากนี้ ผู้เรียนยังสามารถเข้าถึงเนื้อหาจากสถานที่ต่าง ๆ ได้ผ่านอุปกรณ์ดิจิทัล"
+ ],
+ order:[2,1,3,0],
+ roles:["conclusion","support","topic","support"],
+ why:"ประโยคหัวข้อควรประกาศแนวคิดเรื่องความยืดหยุ่นก่อน จากนั้นจึงสนับสนุนด้วยการทบทวนและการเข้าถึงจากหลายสถานที่ แล้วจึงสรุป"
+},
+{
+ title:"โจทย์ 3: Formative Feedback",
+ task:"โจทย์นี้ยากขึ้น: จัดเรียงประโยคโดยพิจารณาความต่อเนื่องของเหตุผลด้วย",
+ sentences:[
+  "ข้อมูลป้อนกลับดังกล่าวช่วยให้ผู้เรียนมองเห็นช่องว่างระหว่างผลงานปัจจุบันกับเป้าหมายที่ควรบรรลุ",
+  "การให้ข้อมูลป้อนกลับระหว่างเรียนช่วยสนับสนุนการพัฒนาการเรียนรู้ของผู้เรียนอย่างต่อเนื่อง",
+  "เมื่อผู้เรียนได้รับข้อมูลที่เฉพาะเจาะจง พวกเขาสามารถปรับกลยุทธ์หรือแก้ไขงานได้ก่อนการประเมินปลายทาง",
+  "ดังนั้น formative feedback จึงมีบทบาททั้งในด้านการชี้ข้อบกพร่องและการส่งเสริมการปรับปรุงตนเอง"
+ ],
+ order:[1,0,2,3],
+ roles:["support","topic","support","conclusion"],
+ why:"Supporting sentence แรกอธิบายหน้าที่ของ feedback และประโยคถัดไปต่อยอดผลที่เกิดกับผู้เรียน ก่อนสรุปบทบาทโดยรวม"
+},
+{
+ title:"โจทย์ 4: การอ้างอิงทางวิชาการ",
+ task:"จัดลำดับให้ย่อหน้ามีเหตุผลและไม่กระโดดประเด็น",
+ sentences:[
+  "การอ้างอิงแหล่งข้อมูลเป็นองค์ประกอบสำคัญของการเขียนทางวิชาการ",
+  "การระบุแหล่งที่มาช่วยให้ผู้อ่านตรวจสอบข้อมูลและพิจารณาความน่าเชื่อถือของข้อเสนอได้",
+  "นอกจากนี้ การอ้างอิงยังช่วยแยกความคิดของผู้เขียนออกจากข้อมูลหรือแนวคิดที่นำมาจากผู้อื่น",
+  "ด้วยเหตุนี้ การอ้างอิงอย่างถูกต้องจึงช่วยเสริมทั้งความโปร่งใสและความน่าเชื่อถือของงานเขียน"
+ ],
+ order:[0,1,2,3],
+ roles:["topic","support","support","conclusion"],
+ why:"โครงสร้างนี้ใช้ประโยคสนับสนุนสองประเด็นที่สัมพันธ์กัน คือการตรวจสอบแหล่งข้อมูลและความโปร่งใสของที่มา"
+},
+{
+ title:"โจทย์ 5: การใช้ AI อย่างรับผิดชอบ",
+ task:"จัดเรียงย่อหน้าโดยคำนึงถึงการเชื่อมจากหลักการ → การปฏิบัติ → ผลสรุป",
+ sentences:[
+  "ผู้เรียนจึงไม่ควรรับผลลัพธ์จาก AI โดยอัตโนมัติ แต่ควรมีบทบาทในการตรวจสอบและตัดสินใจด้วยตนเอง",
+  "การใช้ AI เพื่อการเรียนรู้ควรอยู่ภายใต้การกำกับและการตรวจสอบของมนุษย์",
+  "ผู้ใช้ควรตรวจสอบความถูกต้องของเนื้อหาที่ AI สร้างขึ้นก่อนนำไปใช้",
+  "ผู้เรียนควรสามารถอธิบายได้ด้วยว่า AI ถูกใช้ในขั้นตอนใดและมีอิทธิพลต่อผลงานอย่างไร"
+ ],
+ order:[1,2,3,0],
+ roles:["conclusion","topic","support","support"],
+ why:"Topic Sentence วางหลักการก่อน แล้ว Supporting Sentences ระบุพฤติกรรมที่แสดงความรับผิดชอบ ก่อนสรุปบทบาทของผู้เรียนในการตัดสินใจ"
+},
+{
+ title:"โจทย์ 6: การทำงานกลุ่ม",
+ task:"จัดเรียงประโยคให้เห็นความสัมพันธ์เชิงเหตุและผลอย่างชัดเจน",
+ sentences:[
+  "การทำงานกลุ่มเปิดโอกาสให้ผู้เรียนได้แลกเปลี่ยนแนวคิดและมุมมองที่แตกต่างกัน",
+  "เมื่อสมาชิกอธิบายเหตุผลของตนเอง พวกเขาต้องจัดระบบความคิดและตอบสนองต่อข้อเสนอของผู้อื่น",
+  "กระบวนการดังกล่าวยังช่วยฝึกทักษะการสื่อสาร การเจรจา และการแก้ปัญหาร่วมกัน",
+  "ดังนั้น การทำงานกลุ่มที่ออกแบบอย่างเหมาะสมจึงสามารถสนับสนุนทั้งการเรียนรู้ทางวิชาการและทักษะทางสังคม"
+ ],
+ order:[0,1,2,3],
+ roles:["topic","support","support","conclusion"],
+ why:"ประโยคที่สองเชื่อมจากการแลกเปลี่ยนแนวคิดไปสู่กระบวนการคิด และประโยคที่สามขยายไปสู่ทักษะทางสังคม"
+},
+{
+ title:"โจทย์ 7: Retrieval Practice",
+ task:"โจทย์นี้เน้น coherence: จัดเรียงให้แต่ละประโยคต่อกันได้เป็นธรรมชาติที่สุด",
+ sentences:[
+  "เมื่อผู้เรียนพยายามดึงข้อมูลจากความจำ พวกเขาจะฝึกการเข้าถึงความรู้นั้นโดยตรง",
+  "การทดสอบตนเองหรือ retrieval practice ไม่ได้มีหน้าที่เพียงวัดว่าผู้เรียนจำได้มากน้อยเพียงใด",
+  "กระบวนการดึงข้อมูลซ้ำ ๆ ยังช่วยให้ความรู้ถูกเรียกใช้ได้คล่องขึ้นในอนาคต",
+  "ดังนั้น การใช้แบบทดสอบสั้น ๆ ระหว่างเรียนจึงสามารถทำหน้าที่เป็นกิจกรรมการเรียนรู้ได้ด้วย"
+ ],
+ order:[1,0,2,3],
+ roles:["support","topic","support","conclusion"],
+ why:"ประโยคแรกของย่อหน้าต้องแก้ความเข้าใจเดิมก่อน แล้วจึงอธิบายกลไกของ retrieval practice และสรุปนัยต่อการจัดกิจกรรม"
+},
+{
+ title:"โจทย์ 8: ระดับท้าทาย",
+ task:"สร้างย่อหน้าที่มี Topic Sentence, Supporting Sentences 3 ประโยค และ Conclusion อย่างเป็นลำดับ",
+ sentences:[
+  "การวางแผนก่อนเขียนช่วยให้ผู้เรียนสามารถจัดระบบความคิดและลดความสับสนระหว่างการเขียนย่อหน้า",
+  "การกำหนดใจความหลักก่อนช่วยให้ผู้เขียนรู้ว่าประโยคใดควรถูกนำมาใช้สนับสนุน",
+  "จากนั้น การระบุประเด็นสนับสนุนล่วงหน้าช่วยให้แต่ละประโยคมีหน้าที่ชัดเจนและลดโอกาสเกิดประโยคหลุดประเด็น",
+  "การวางลำดับของประเด็นยังช่วยให้ผู้อ่านติดตามเหตุผลได้ง่ายขึ้น",
+  "ดังนั้น การวางแผนย่อหน้าก่อนลงมือเขียนจึงเป็นขั้นตอนสำคัญของการเขียนทางวิชาการที่มีเอกภาพและความต่อเนื่อง"
+ ],
+ order:[0,1,2,3,4],
+ roles:["topic","support","support","support","conclusion"],
+ why:"ย่อหน้าเดินจากประโยชน์โดยรวมของการวางแผน ไปสู่การกำหนดใจความหลัก การเลือก supporting ideas และการจัดลำดับ ก่อนปิดด้วยผลสรุปโดยรวม"
+}
+];
+
+let current=0, score=0, checked=false, results=[];
+const $=id=>document.getElementById(id);
+
+function shuffle(a){
+  const arr=[...a];
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function makeCard(text, originalIndex){
+  const d=document.createElement("div");
+  d.className="card-sentence";
+  d.draggable=true;
+  d.dataset.index=originalIndex;
+  d.textContent=text;
+
+  d.addEventListener("dragstart",()=>{
+    d.classList.add("dragging");
+  });
+  d.addEventListener("dragend",()=>{
+    d.classList.remove("dragging");
+  });
+  return d;
+}
+
+function enableDrop(zone){
+  zone.addEventListener("dragover",e=>{
+    e.preventDefault();
+    const dragging=document.querySelector(".dragging");
+    if(!dragging) return;
+    const after=getDragAfterElement(zone,e.clientY);
+    if(after==null) zone.appendChild(dragging);
+    else zone.insertBefore(dragging,after);
+  });
+}
+
+function getDragAfterElement(container,y){
+  const els=[...container.querySelectorAll(".card-sentence:not(.dragging)")];
+  return els.reduce((closest,child)=>{
+    const box=child.getBoundingClientRect();
+    const offset=y-box.top-box.height/2;
+    if(offset<0 && offset>closest.offset){
+      return {offset,element:child};
+    }
+    return closest;
+  },{offset:Number.NEGATIVE_INFINITY}).element;
+}
+
+function render(){
+  const t=tasks[current];
+  $("counter").textContent=`โจทย์ ${current+1} / ${tasks.length}`;
+  $("bar").style.width=(current/tasks.length*100)+"%";
+  $("title").textContent=t.title;
+  $("task").textContent=t.task;
+  $("feedback").className="feedback";
+  $("feedback").innerHTML="";
+  $("nextBtn").disabled=true;
+  checked=false;
+
+  const bank=$("bank"), builder=$("builder");
+  bank.innerHTML=""; builder.innerHTML="";
+
+  shuffle(t.sentences.map((_,i)=>i)).forEach(i=>bank.appendChild(makeCard(t.sentences[i],i)));
+}
+
+function currentOrder(){
+  return [...$("builder").querySelectorAll(".card-sentence")].map(x=>Number(x.dataset.index));
+}
+
+function check(){
+  const t=tasks[current];
+  const order=currentOrder();
+  const f=$("feedback");
+
+  if(order.length!==t.order.length){
+    f.className="feedback show warn";
+    f.innerHTML=`<strong>ยังไม่ครบ</strong><br>กรุณาย้ายประโยคทั้ง ${t.order.length} ประโยคมาไว้ใน “ย่อหน้าของคุณ” ก่อนตรวจคำตอบ`;
+    return;
+  }
+
+  const exact=order.every((x,i)=>x===t.order[i]);
+  checked=true;
+
+  if(exact){
+    score++;
+    f.className="feedback show good";
+    f.innerHTML=`<strong>ถูกต้อง</strong><br>${t.why}<br><br><strong>โครงสร้าง:</strong> Topic Sentence → Supporting Sentence${t.order.length>3?"s":""} → Concluding / Linking Sentence`;
+  }else{
+    f.className="feedback show bad";
+    const expected=t.order.map(i=>t.sentences[i]);
+    f.innerHTML=`<strong>ยังไม่ใช่ลำดับที่เหมาะสมที่สุด</strong><br>${t.why}<br><br><strong>ลองสังเกต:</strong> Topic Sentence ควรเปิดประเด็น, Supporting Sentences ควรพัฒนาเหตุผลต่อเนื่อง และ Conclusion ไม่ควรเพิ่มประเด็นใหม่`;
+    // show role hints on cards
+    const cards=[...$("builder").querySelectorAll(".card-sentence")];
+    cards.forEach(c=>{
+      const idx=Number(c.dataset.index);
+      const role=t.roles[idx];
+      const label=role==="topic"?"Topic":role==="support"?"Support":"Conclusion";
+      const span=document.createElement("span");
+      span.className="tag "+role;
+      span.textContent=label;
+      c.appendChild(span);
+    });
+  }
+
+  [...document.querySelectorAll(".card-sentence")].forEach(x=>{
+    x.draggable=false;
+    x.classList.add("locked");
+  });
+
+  results.push({task:current,correct:exact,order});
+  $("nextBtn").disabled=false;
+  $("checkBtn").disabled=true;
+}
+
+function next(){
+  if(current<tasks.length-1){
+    current++;
+    $("checkBtn").disabled=false;
+    render();
+  }else finish();
+}
+
+function resetTask(){
+  $("checkBtn").disabled=false;
+  render();
+}
+
+function finish(){
+  $("labCard").classList.add("hidden");
+  $("resultCard").classList.remove("hidden");
+  $("bar").style.width="100%";
+  $("counter").textContent="เสร็จสิ้น";
+  const pct=Math.round(score/tasks.length*100);
+  $("score").textContent=`${score}/${tasks.length}`;
+  $("scoreRing").style.background=`conic-gradient(var(--accent) ${pct*3.6}deg,#e7eaf0 0deg)`;
+  $("resultTitle").textContent=pct>=88?"พร้อมเข้าสู่การเขียนจริง":pct>=63?"โครงสร้างเริ่มแข็งแรง":pct>=38?"เข้าใจแนวคิด แต่ควรฝึกเพิ่ม":"ควรกลับไปทบทวน Lab 2 ก่อน";
+  $("resultText").textContent=`คุณจัดย่อหน้าได้ถูกต้อง ${score} จาก ${tasks.length} โจทย์ (${pct}%) Lab 3 เน้นการมองทั้งย่อหน้าเป็นระบบ ไม่ใช่จำหน้าที่ของประโยคแบบแยกส่วน`;
+}
+
+function review(){
+  $("reviewCard").classList.remove("hidden");
+  const box=$("review");
+  box.innerHTML="";
+  tasks.forEach((t,i)=>{
+    const d=document.createElement("div");
+    d.className="review-item";
+    let body="";
+    t.order.forEach((idx,pos)=>{
+      const role=t.roles[idx];
+      const label=role==="topic"?"Topic Sentence":role==="support"?"Supporting Sentence":"Concluding / Linking Sentence";
+      body+=`<div style="margin:7px 0"><strong>${pos+1}.</strong> ${t.sentences[idx]} <span class="tag ${role}">${label}</span></div>`;
+    });
+    d.innerHTML=`<strong>${i+1}. ${t.title}</strong>${body}<div class="small" style="margin-top:7px">${t.why}</div>`;
+    box.appendChild(d);
+  });
+  $("reviewCard").scrollIntoView({behavior:"smooth"});
+}
+
+function retry(){
+  current=0;score=0;checked=false;results=[];
+  $("resultCard").classList.add("hidden");
+  $("reviewCard").classList.add("hidden");
+  $("labCard").classList.remove("hidden");
+  $("checkBtn").disabled=false;
+  render();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+enableDrop($("bank"));
+enableDrop($("builder"));
+
+$("checkBtn").onclick=check;
+$("nextBtn").onclick=next;
+$("resetBtn").onclick=resetTask;
+$("retryBtn").onclick=retry;
+$("reviewBtn").onclick=review;
+
+render();
+</script>
+</body>
+</html>
