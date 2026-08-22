@@ -278,6 +278,36 @@ function makeCard(text, originalIndex){
   d.addEventListener("dragend",()=>{
     d.classList.remove("dragging");
   });
+
+  // Mobile touch support
+  let startY = 0;
+  let clone = null;
+
+  d.addEventListener("touchstart", e=>{
+    if(d.classList.contains("locked")) return;
+    startY = e.touches[0].clientY;
+    d.classList.add("dragging");
+  }, {passive:true});
+
+  d.addEventListener("touchmove", e=>{
+    if(!d.classList.contains("dragging")) return;
+    e.preventDefault();
+
+    const touch = e.touches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zone = target?.closest(".bank,.builder");
+
+    if(zone){
+      const after = getDragAfterElement(zone, touch.clientY);
+      if(after==null) zone.appendChild(d);
+      else zone.insertBefore(d, after);
+    }
+  }, {passive:false});
+
+  d.addEventListener("touchend", ()=>{
+    d.classList.remove("dragging");
+  });
+
   return d;
 }
 
